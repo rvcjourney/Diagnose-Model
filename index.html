@@ -1,0 +1,929 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MOTM Diagnostic — Multi-step Form</title>
+  <style>
+    :root {
+      --bg: #f6f9fb;
+      --card: #fff;
+      --muted: #64748b;
+      --accent: #0d9488;
+      --step-bg: #eef2f2;
+      --glass: rgba(15, 23, 42, 0.03);
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: var(--bg);
+      color: #0f172a
+    }
+
+    .wrap {
+      display: flex;
+      min-height: 100vh;
+      padding: 28px;
+      gap: 28px
+    }
+
+    .sidebar {
+      width: 260px;
+      background: var(--card);
+      border-radius: 12px;
+      padding: 20px;
+      border: 1px solid #e6eef2;
+      box-shadow: 0 6px 18px rgba(2, 6, 23, 0.04)
+    }
+
+    .title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 10px
+    }
+
+    .desc {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 16px
+    }
+
+    .step {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      color: #334155
+    }
+
+    .step .num {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #e6eef2;
+      color: #0f172a;
+      font-weight: 700
+    }
+
+    .step.active {
+      background: linear-gradient(90deg, #ecfdf5, var(--step-bg));
+      border: 1px solid rgba(13, 148, 136, 0.12);
+      color: var(--accent)
+    }
+
+    .main {
+      flex: 1
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 26px;
+      border: 1px solid #e6eef2;
+      box-shadow: 0 6px 18px rgba(2, 6, 23, 0.04)
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 22px
+    }
+
+    p.lead {
+      color: var(--muted);
+      margin: 8px 0 20px
+    }
+
+    form .section {
+      display: none
+    }
+
+    form .section.active {
+      display: block
+    }
+
+    .grid {
+      display: grid;
+      gap: 14px
+    }
+
+    .cols-2 {
+      grid-template-columns: repeat(2, 1fr)
+    }
+
+    .cols-3 {
+      grid-template-columns: repeat(3, 1fr)
+    }
+
+    label {
+      font-size: 13px;
+      color: #0f172a;
+      font-weight: 600;
+      margin-bottom: 6px;
+      display: block
+    }
+
+    input[type="text"],
+    input[type="number"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #dbe7ea;
+      background: #fff;
+      font-size: 14px;
+      color: #0f172a
+    }
+
+    textarea {
+      min-height: 80px;
+      resize: vertical
+    }
+
+    .row {
+      display: flex;
+      gap: 12px
+    }
+
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 18px
+    }
+
+    .btn {
+      background: var(--accent);
+      color: white;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: none;
+      font-weight: 700;
+      cursor: pointer
+    }
+
+    .btn.ghost {
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid #d7eeec
+    }
+
+    .steps-info {
+      font-size: 13px;
+      color: var(--muted)
+    }
+
+    .progress {
+      height: 8px;
+      background: #e6eef2;
+      border-radius: 6px;
+      margin-top: 10px;
+      overflow: hidden
+    }
+
+    .progress>i {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, #0ea5a4, #0d9488);
+      width: 0%
+    }
+
+    .success {
+      padding: 18px;
+      border-radius: 10px;
+      background: #ecfdf5;
+      border: 1px solid #bbf7d0;
+      color: #065f46;
+      margin-top: 16px
+    }
+
+    .error {
+      padding: 18px;
+      border-radius: 10px;
+      background: #fff1f2;
+      border: 1px solid #fecaca;
+      color: #7f1d1d;
+      margin-top: 16px
+    }
+
+    @media (max-width:900px) {
+      .wrap {
+        flex-direction: column;
+        padding: 14px
+      }
+
+      .sidebar {
+        width: 100%;
+        display: flex;
+        overflow: auto
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <aside class="sidebar">
+      <div class="title">Diagnostic Steps</div>
+      <div class="desc">Fill each step. Use Next to continue — final step will submit the full diagnosis to MOTM.</div>
+
+      <div id="stepsList">
+        <div class="step active" data-step="0">
+          <div class="num">1</div>
+          <div>Company Understanding</div>
+        </div>
+        <div class="step" data-step="1">
+          <div class="num">2</div>
+          <div>Existing Customers</div>
+        </div>
+        <div class="step" data-step="2">
+          <div class="num">3</div>
+          <div>Lead Generation</div>
+        </div>
+        <div class="step" data-step="3">
+          <div class="num">4</div>
+          <div>Conversion Cycle</div>
+        </div>
+        <div class="step" data-step="4">
+          <div class="num">5</div>
+          <div>Sales Materials</div>
+        </div>
+        <div class="step" data-step="5">
+          <div class="num">6</div>
+          <div>Competitors</div>
+        </div>
+        <div class="step" data-step="6">
+          <div class="num">7</div>
+          <div>Founder Vision</div>
+        </div>
+        <!-- <div class="step" data-step="7">
+          <div class="num">8</div>
+          <div>Digital Presence</div>
+        </div> -->
+        <div class="step" data-step="7">
+          <div class="num">8</div>
+          <div>Digital Presence</div>
+        </div>
+        <div class="step" data-step="8">
+          <div class="num">9</div>
+          <div>Email Delivery</div>
+        </div>
+
+      </div>
+
+      <div style="margin-top:18px">
+        <div class="steps-info">Progress</div>
+        <div class="progress" aria-hidden><i id="progressBar"></i></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="card">
+        <h1>MOTM — Diagnosis Model</h1>
+        <p class="lead">Complete the form step-by-step. You can go back and edit any step. Click Submit on the last
+          step.</p>
+
+        <form id="diagnosticForm">
+          <!-- Step 1: Company Understanding -->
+          <section class="section active" data-section="0">
+            <h3>Company Understanding</h3>
+            <div class="grid cols-2" style="margin-top:12px">
+              <div>
+                <label for="manufacture">What do you manufacture?</label>
+                <input id="manufacture" name="manufacture" type="text">
+              </div>
+              <div>
+                <label for="product_categories">What product categories do you have?</label>
+                <input id="product_categories" name="product_categories" type="text">
+              </div>
+            </div>
+
+            <div class="grid cols-2" style="margin-top:12px">
+              <div>
+                <label for="core_strength">What is your core strength (quality, speed, customization,
+                  reliability)?</label>
+                <input id="core_strength" name="core_strength" type="text">
+              </div>
+              <div>
+                <label for="industries_served">What industries do you serve?</label>
+                <input id="industries_served" name="industries_served" type="text">
+              </div>
+            </div>
+
+            <div class="grid cols-2" style="margin-top:12px">
+              <div>
+                <label for="years_in_business">How long have you been in business?</label>
+                <input id="years_in_business" name="years_in_business" type="text">
+              </div>
+              <div>
+                <label for="geographies_served">Which geographies do you currently serve (India/Export)?</label>
+                <input id="geographies_served" name="geographies_served" type="text">
+              </div>
+            </div>
+
+            <div class="grid cols-2" style="margin-top:12px">
+              <div>
+                <label for="certifications">What certifications do you have (ISO, CE, others)?</label>
+                <input id="certifications" name="certifications" type="text">
+              </div>
+              <div>
+                <label for="high_margin_products">What are your highest-margin products?</label>
+                <input id="high_margin_products" name="high_margin_products" type="text">
+              </div>
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="repeat_products">What products see repeat or frequent orders?</label>
+              <input id="repeat_products" name="repeat_products" type="text">
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="differentiator">What differentiates you from competitors?</label>
+              <textarea id="differentiator" name="differentiator"></textarea>
+            </div>
+          </section>
+
+          <!-- Step 2: Existing Customer Ecosystem -->
+          <section class="section" data-section="1">
+            <h3>Existing Customer Ecosystem</h3>
+
+            <div style="margin-top:12px">
+              <label for="top_customers">Who are your top 10 customers (industry + location)?</label>
+              <textarea id="top_customers" name="top_customers"></textarea>
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="why_customers_buy">Why do these customers buy from you?</label>
+              <textarea id="why_customers_buy" name="why_customers_buy"></textarea>
+            </div>
+
+            <div class="grid cols-2" style="margin-top:12px">
+              <div>
+                <label for="order_frequency">How frequently do they order?</label>
+                <input id="order_frequency" name="order_frequency" type="text">
+              </div>
+              <div>
+                <label for="avg_ticket_size">What is the average ticket size?</label>
+                <input id="avg_ticket_size" name="avg_ticket_size" type="text">
+              </div>
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="easiest_customers">Who are the easiest customers to convert?</label>
+              <textarea id="easiest_customers" name="easiest_customers"></textarea>
+            </div>
+
+            <div style="margin-top:12px" class="grid cols-2">
+              <div>
+                <label for="highest_revenue_segments">Who are the highest revenue segments?</label>
+                <textarea id="highest_revenue_segments" name="highest_revenue_segments"></textarea>
+              </div>
+              <div>
+                <label for="lost_customers">Are there customers you lost recently? Why?</label>
+                <textarea id="lost_customers" name="lost_customers"></textarea>
+              </div>
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="referrals">Do existing customers give referrals?</label>
+              <input id="referrals" name="referrals" type="text">
+            </div>
+          </section>
+
+          <!-- Step 3: Lead Generation -->
+          <section class="section" data-section="2">
+            <h3>Lead Generation Process</h3>
+
+            <div style="margin-top:12px">
+              <label for="lead_sources">What are your current lead sources?
+                (Indiamart/Website/Referrals/Dealers/LinkedIn/Ads/Inbound)</label>
+              <textarea id="lead_sources" name="lead_sources"></textarea>
+            </div>
+
+            <div class="grid cols-2" style="margin-top:12px">
+              <div>
+                <label for="monthly_enquiries">How many enquiries do you get per month?</label>
+                <input id="monthly_enquiries" name="monthly_enquiries" type="number" min="0">
+              </div>
+              <div>
+                <label for="lead_qualification_percent">What percentage of leads are qualified?</label>
+                <input id="lead_qualification_percent" name="lead_qualification_percent" type="text">
+              </div>
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="first_conversation_handler">Who handles the first conversation?</label>
+              <input id="first_conversation_handler" name="first_conversation_handler" type="text">
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="crm_used">Do you have a CRM or lead tracker?</label>
+              <input id="crm_used" name="crm_used" type="text">
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="followup_process">How do you follow up after sending a quotation?</label>
+              <textarea id="followup_process" name="followup_process"></textarea>
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="lead_generation_challenge">What is the biggest challenge in generating leads?</label>
+              <textarea id="lead_generation_challenge" name="lead_generation_challenge"></textarea>
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="lead_complaints">Do leads complain about unresponsiveness or delayed replies?</label>
+              <input id="lead_complaints" name="lead_complaints" type="text">
+            </div>
+          </section>
+
+          <!-- Step 4: Conversion Cycle -->
+          <section class="section" data-section="3">
+            <h3>Conversion Cycle</h3>
+
+            <div class="grid cols-2" style="margin-top:12px">
+              <div>
+                <label for="conversion_time">How long does it take from enquiry → order?</label>
+                <input id="conversion_time" name="conversion_time" type="text">
+              </div>
+              <div>
+                <label for="decision_makers">How many decision makers are involved?</label>
+                <input id="decision_makers" name="decision_makers" type="text">
+              </div>
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="common_objections">What are the common objections (price, delivery, spec)?</label>
+              <textarea id="common_objections" name="common_objections"></textarea>
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="deal_stuck_stage">At which stage do deals get stuck?</label>
+              <textarea id="deal_stuck_stage" name="deal_stuck_stage"></textarea>
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="why_convert">Why do prospects finally convert?</label>
+              <textarea id="why_convert" name="why_convert"></textarea>
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="why_lost_deals">Why do you lose deals?</label>
+              <textarea id="why_lost_deals" name="why_lost_deals"></textarea>
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="conversion_bottleneck">What is your biggest bottleneck in conversion?</label>
+              <textarea id="conversion_bottleneck" name="conversion_bottleneck"></textarea>
+            </div>
+          </section>
+
+          <!-- Step 5: Sales Materials Audit -->
+          <section class="section" data-section="4">
+            <h3>Sales Materials Audit</h3>
+
+            <div class="grid cols-2" style="margin-top:12px">
+              <div>
+                <label for="company_profile">Do you have a company profile?</label>
+                <input id="company_profile" name="company_profile" type="text">
+              </div>
+              <div>
+                <label for="brochures">Do you have product brochures?</label>
+                <input id="brochures" name="brochures" type="text">
+              </div>
+            </div>
+
+            <div class="grid cols-2" style="margin-top:12px">
+              <div>
+                <label for="datasheets">Do you have technical datasheets?</label>
+                <input id="datasheets" name="datasheets" type="text">
+              </div>
+              <div>
+                <label for="sales_deck">Do you have a sales deck/presentation?</label>
+                <input id="sales_deck" name="sales_deck" type="text">
+              </div>
+            </div>
+
+            <div class="grid cols-2" style="margin-top:12px">
+              <div>
+                <label for="case_studies">Do you have case studies?</label>
+                <input id="case_studies" name="case_studies" type="text">
+              </div>
+              <div>
+                <label for="demo_videos">Do you have demo videos or plant tour videos?</label>
+                <input id="demo_videos" name="demo_videos" type="text">
+              </div>
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="materials_technical_depth">Do your materials clearly explain your technical depth?</label>
+              <input id="materials_technical_depth" name="materials_technical_depth" type="text">
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="more_info_requests">Do customers ask for more information?</label>
+              <input id="more_info_requests" name="more_info_requests" type="text">
+            </div>
+          </section>
+
+          <!-- Step 6: Competitor Understanding -->
+          <section class="section" data-section="5">
+            <h3>Competitor Understanding</h3>
+
+            <div style="margin-top:12px">
+              <label for="competitors">Who are your top 3–5 competitors?</label>
+              <textarea id="competitors" name="competitors"></textarea>
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="competitors_stronger">Where are competitors stronger?
+                (Pricing/Branding/Certificates/Delivery)</label>
+              <textarea id="competitors_stronger" name="competitors_stronger"></textarea>
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="you_stronger_than_competitors">Where are you stronger than competitors?</label>
+              <textarea id="you_stronger_than_competitors" name="you_stronger_than_competitors"></textarea>
+            </div>
+
+            <div class="grid cols-2" style="margin-top:12px">
+              <div>
+                <label for="competitor_pricing">Do you know competitor pricing?</label>
+                <input id="competitor_pricing" name="competitor_pricing" type="text">
+              </div>
+              <div>
+                <label for="market_feedback">What feedback do you hear from the market about competitors?</label>
+                <textarea id="market_feedback" name="market_feedback"></textarea>
+              </div>
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="competitors_better_digitally">What competitors do better digitally?</label>
+              <textarea id="competitors_better_digitally" name="competitors_better_digitally"></textarea>
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="your_biggest_advantage">What is your biggest competitive advantage?</label>
+              <textarea id="your_biggest_advantage" name="your_biggest_advantage"></textarea>
+            </div>
+          </section>
+
+          <!-- Step 7: Founder Vision -->
+          <section class="section" data-section="6">
+            <h3>Founder Vision</h3>
+
+            <div style="margin-top:12px">
+              <label for="goal_12_months">What is your business goal for the next 12 months?</label>
+              <textarea id="goal_12_months" name="goal_12_months"></textarea>
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="focus_segment">What product or segment do you want to push?</label>
+              <textarea id="focus_segment" name="focus_segment"></textarea>
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="ideal_customer_profile">What is your ideal customer profile (dream customers)?</label>
+              <textarea id="ideal_customer_profile" name="ideal_customer_profile"></textarea>
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="expansions">Are you planning any expansions?</label>
+              <textarea id="expansions" name="expansions"></textarea>
+            </div>
+
+            <div class="grid cols-2" style="margin-top:12px">
+              <div>
+                <label for="success_3_months">What does success look like in the next 3 months?</label>
+                <textarea id="success_3_months" name="success_3_months"></textarea>
+              </div>
+              <div>
+                <label for="internal_challenges">What internal challenges stop your growth today?</label>
+                <textarea id="internal_challenges" name="internal_challenges"></textarea>
+              </div>
+            </div>
+          </section>
+
+          <!-- Step 8: Digital Presence -->
+          <section class="section" data-section="7">
+            <h3>Digital Presence</h3>
+
+            <h4 style="margin-top:10px;margin-bottom:6px">Website</h4>
+            <div class="grid cols-2" style="margin-top:6px">
+              <div>
+                <label for="website">Do you have a website?</label>
+                <input id="website" name="website" type="text">
+              </div>
+              <div>
+                <label for="website_last_updated">When was it last updated?</label>
+                <input id="website_last_updated" name="website_last_updated" type="text">
+              </div>
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="website_clarity">Does it clearly explain what you do in 6 seconds?</label>
+              <input id="website_clarity" name="website_clarity" type="text">
+            </div>
+
+            <div class="grid cols-2" style="margin-top:12px">
+              <div>
+                <label for="visitor_tracking">Do you track website visitors? (Analytics/Search Console)</label>
+                <input id="visitor_tracking" name="visitor_tracking" type="text">
+              </div>
+              <div>
+                <label for="product_pages">Do you have product pages?</label>
+                <input id="product_pages" name="product_pages" type="text">
+              </div>
+            </div>
+
+            <div class="grid cols-2" style="margin-top:12px">
+              <div>
+                <label for="industry_pages">Do you have industry pages?</label>
+                <input id="industry_pages" name="industry_pages" type="text">
+              </div>
+              <div>
+                <label for="downloadables">Do you have downloadable brochures/datasheets?</label>
+                <input id="downloadables" name="downloadables" type="text">
+              </div>
+            </div>
+
+            <div class="grid cols-2" style="margin-top:12px">
+              <div>
+                <label for="website_mobile_fast">Is your website mobile-friendly and fast?</label>
+                <input id="website_mobile_fast" name="website_mobile_fast" type="text">
+              </div>
+              <div></div>
+            </div>
+
+            <h4 style="margin-top:14px;margin-bottom:6px">SEO</h4>
+            <div class="grid cols-2" style="margin-top:6px">
+              <div>
+                <label for="seo_product_rank">Do you rank for your product names?</label>
+                <input id="seo_product_rank" name="seo_product_rank" type="text">
+              </div>
+              <div>
+                <label for="seo_industry_rank">Do you rank for industry keywords?</label>
+                <input id="seo_industry_rank" name="seo_industry_rank" type="text">
+              </div>
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="past_seo">Have you done SEO before?</label>
+              <input id="past_seo" name="past_seo" type="text">
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="target_keywords">Which keywords do you want to rank for?</label>
+              <textarea id="target_keywords" name="target_keywords"></textarea>
+            </div>
+
+            <h4 style="margin-top:14px;margin-bottom:6px">Social Media</h4>
+
+            <div class="grid cols-2" style="margin-top:6px">
+              <div>
+                <label for="social_platforms">What platforms are you active on?</label>
+                <input id="social_platforms" name="social_platforms" type="text">
+              </div>
+              <div>
+                <label for="who_handles_posting">Who handles posting?</label>
+                <input id="who_handles_posting" name="who_handles_posting" type="text">
+              </div>
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="recent_content">What type of content have you posted recently?</label>
+              <textarea id="recent_content" name="recent_content"></textarea>
+            </div>
+
+            <div class="grid cols-2" style="margin-top:12px">
+              <div>
+                <label for="social_enquiries">Any enquiries from social platforms?</label>
+                <input id="social_enquiries" name="social_enquiries" type="text">
+              </div>
+              <div>
+                <label for="content_type">Do you post technical content or only generic posts?</label>
+                <input id="content_type" name="content_type" type="text">
+              </div>
+            </div>
+
+            <h4 style="margin-top:14px;margin-bottom:6px">Digital Assets & Trust</h4>
+
+            <div class="grid cols-2" style="margin-top:6px">
+              <div>
+                <label for="demo_videos_available">Product demo videos?</label>
+                <input id="demo_videos_available" name="demo_videos_available" type="text">
+              </div>
+              <div>
+                <label for="process_videos">Quality/process videos?</label>
+                <input id="process_videos" name="process_videos" type="text">
+              </div>
+            </div>
+
+            <div class="grid cols-2" style="margin-top:12px">
+              <div>
+                <label for="plant_tour_video">Plant tour video?</label>
+                <input id="plant_tour_video" name="plant_tour_video" type="text">
+              </div>
+              <div>
+                <label for="testimonial_videos">Customer testimonial videos?</label>
+                <input id="testimonial_videos" name="testimonial_videos" type="text">
+              </div>
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="image_library">Image library available (products/plant/team)?</label>
+              <input id="image_library" name="image_library" type="text">
+            </div>
+
+            <div class="grid cols-2" style="margin-top:12px">
+              <div>
+                <label for="google_reviews">Google reviews?</label>
+                <input id="google_reviews" name="google_reviews" type="text">
+              </div>
+              <div>
+                <label for="marketplace_ratings">Indiamart/TradeIndia ratings?</label>
+                <input id="marketplace_ratings" name="marketplace_ratings" type="text">
+              </div>
+            </div>
+
+            <div class="grid cols-2" style="margin-top:12px">
+              <div>
+                <label for="certifications_on_website">Certifications displayed on website?</label>
+                <input id="certifications_on_website" name="certifications_on_website" type="text">
+              </div>
+              <div>
+                <label for="public_case_studies">Case studies shown publicly?</label>
+                <input id="public_case_studies" name="public_case_studies" type="text">
+              </div>
+            </div>
+
+            <div style="margin-top:12px" class="grid cols-2">
+              <div>
+                <label for="best_competitor_website">Who has the best website in your industry?</label>
+                <input id="best_competitor_website" name="best_competitor_website" type="text">
+              </div>
+              <div>
+                <label for="strongest_on_linkedin">Who is strongest on LinkedIn/digital content?</label>
+                <input id="strongest_on_linkedin" name="strongest_on_linkedin" type="text">
+              </div>
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="competitor_digital_strength">What do they do better digitally?</label>
+              <textarea id="competitor_digital_strength" name="competitor_digital_strength"></textarea>
+            </div>
+
+            <div style="margin-top:12px">
+              <label for="your_digital_edge">Where can you beat them?</label>
+              <textarea id="your_digital_edge" name="your_digital_edge"></textarea>
+            </div>
+          </section>
+
+          <!-- Step 9: Email Delivery -->
+          <section class="section" data-section="8">
+            <h3>Email Delivery</h3>
+
+            <div style="margin-top:12px">
+              <label for="send_to_email">Send Report To (Email)</label>
+              <input id="send_to_email" name="send_to_email" type="email" placeholder="example@company.com">
+            </div>
+          </section>
+
+
+          <!-- Controls -->
+          <div class="controls">
+            <div>
+              <button type="button" id="prevBtn" class="btn ghost" style="visibility:hidden">← Previous</button>
+            </div>
+            <div>
+              <button type="button" id="nextBtn" class="btn">Next →</button>
+              <button type="submit" id="submitBtn" class="btn" style="display:none">Submit Diagnostic</button>
+            </div>
+          </div>
+
+          <div id="messageArea" aria-live="polite"></div>
+        </form>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const webhookUrl = "https://motmautowork.app.n8n.cloud/webhook/diagnose"; // your webhook
+      const form = document.getElementById('diagnosticForm');
+      const sections = Array.from(document.querySelectorAll('.section'));
+      const steps = Array.from(document.querySelectorAll('.step'));
+      const nextBtn = document.getElementById('nextBtn');
+      const prevBtn = document.getElementById('prevBtn');
+      const submitBtn = document.getElementById('submitBtn');
+      const progressBar = document.getElementById('progressBar');
+      const messageArea = document.getElementById('messageArea');
+      let current = 0;
+
+      function showSection(idx) {
+        sections.forEach(s => s.classList.remove('active'));
+        steps.forEach(s => s.classList.remove('active'));
+        sections[idx].classList.add('active');
+        steps[idx].classList.add('active');
+        prevBtn.style.visibility = idx === 0 ? 'hidden' : 'visible';
+        nextBtn.style.display = idx === sections.length - 1 ? 'none' : 'inline-block';
+        submitBtn.style.display = idx === sections.length - 1 ? 'inline-block' : 'none';
+        // progress
+        const pct = Math.round(((idx + 1) / sections.length) * 100);
+        progressBar.style.width = pct + '%';
+      }
+
+      // step click
+      steps.forEach(s => s.addEventListener('click', () => {
+        const i = Number(s.getAttribute('data-step'));
+        current = i;
+        showSection(current);
+      }));
+
+      nextBtn.addEventListener('click', () => {
+        if (current < sections.length - 1) { current++; showSection(current); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+      });
+      prevBtn.addEventListener('click', () => {
+        if (current > 0) { current--; showSection(current); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+      });
+
+      showSection(0);
+
+      // gather form data to object
+      function getFormDataObject(formEl) {
+        const fd = new FormData(formEl);
+        const obj = {};
+        for (let [k, v] of fd.entries()) {
+          // allow multiple fields with same name? not used here
+          obj[k] = v;
+        }
+        return obj;
+      }
+
+      // submit handler - try fetch JSON, fallback to native submit
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        messageArea.innerHTML = '';
+        const payload = getFormDataObject(form);
+        // simple client-side validation: ensure company name exists (manufacture)
+        if (!payload.manufacture || payload.manufacture.trim() === '') {
+          messageArea.innerHTML = '<div class="error">Please fill at least "What do you manufacture?"</div>';
+          current = 0; showSection(0); return;
+        }
+
+        // show loading
+        messageArea.innerHTML = '<div style="padding:12px;border-radius:8px;background:#fffbe6;border:1px solid #fef3c7;color:#92400e">Submitting — please wait...</div>';
+        try {
+          const resp = await fetch(webhookUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (resp.ok) {
+            messageArea.innerHTML = '<div class="success">Thanks — your diagnostic data was submitted successfully. We will process it and get back to you.</div>';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            // optionally disable form
+            form.querySelectorAll('input,textarea,button').forEach(el => el.disabled = true);
+          } else {
+            // non-OK (CORS or server error)
+            const text = await resp.text().catch(() => resp.statusText);
+            messageArea.innerHTML = '<div class="error">Submission failed (status:' + resp.status + '). Falling back to direct submit. If the error persists, check webhook method is POST and workflow is active.</div>';
+            // fallback: native submit (opens webhook url in browser) - useful if fetch blocked
+            setTimeout(() => {
+              messageArea.innerHTML += '<div style="margin-top:8px;color:' + (resp.status >= 400 ? '#7f1d1d' : '#065f46') + '">Attempting fallback...</div>';
+              form.removeEventListener('submit', arguments.callee);
+              form.action = webhookUrl;
+              form.method = 'POST';
+              form.submit();
+            }, 1200);
+          }
+        } catch (err) {
+          // likely CORS/network
+          messageArea.innerHTML = '<div class="error">Network or CORS error during submission. Trying fallback native submit.</div>';
+          setTimeout(() => {
+            form.removeEventListener('submit', arguments.callee);
+            form.action = webhookUrl;
+            form.method = 'POST';
+            form.submit();
+          }, 1000);
+        }
+      });
+
+    })();
+  </script>
+</body>
+
+</html>
